@@ -4,7 +4,31 @@
 
 MiDrive es un servidor de archivos personal y monousuario familiar que corre en tu propio PC con Windows: guarda los archivos en tu SSD, los metadatos en SQLite, y sirve una web rápida (React) desde el mismo proceso. Sin cuentas de terceros, sin telemetría y sin exponer nada a internet por defecto: escucha solo en `127.0.0.1` y, si quieres acceder desde el móvil fuera de casa, se publica con **Tailscale Serve** (solo dentro de tu tailnet, nunca Funnel).
 
-![Pantalla de acceso](screenshots/login.png)
+## Capturas
+
+**Acceso**
+
+<img src="screenshots/login-escritorio.jpg" alt="Acceso a MiDrive" width="100%" />
+
+**Explorador en escritorio**
+
+<img src="screenshots/explorador-escritorio.png" alt="Explorador en escritorio" width="100%" />
+
+**Explorador en móvil (tema oscuro)**
+
+<img src="screenshots/explorador-movil-oscuro.png" alt="Explorador en móvil, tema oscuro" width="320" />
+
+**Compartir con enlace**
+
+<img src="screenshots/compartir-enlace.png" alt="Compartir con enlace" width="100%" />
+
+**Galería de fotos**
+
+<img src="screenshots/galeria-movil-oscuro.png" alt="Galería de fotos en móvil" width="320" />
+
+**Tema de Navidad**
+
+<img src="screenshots/tema-navidad.jpg" alt="Tema de Navidad" width="100%" />
 
 ## Características
 
