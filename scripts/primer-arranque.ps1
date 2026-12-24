@@ -32,7 +32,7 @@ New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
 $dataDirToml = ($DataDir.Trim() -replace '\\', '\\')
 
 $cfg = Get-Content 'config.example.toml' -Raw
-$cfg = $cfg -replace '(?m)^data_dir\s*=.*$', "data_dir = `"`"$dataDirToml`"`""
+$cfg = $cfg -replace '(?m)^data_dir\s*=.*$', ('data_dir = "' + $dataDirToml + '"')
 $cfg = $cfg -replace '(?m)^allow_registration\s*=.*$', 'allow_registration = true'
 $cfg | Set-Content 'config.toml' -NoNewline
 Write-Host "Creado config.toml con data_dir = $DataDir"
