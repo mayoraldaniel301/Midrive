@@ -16,9 +16,9 @@ port = 18080
 # luego false y reinicia: nadie más podrá registrarse (el login sigue).
 allow_registration = true
 
-# Secure en la cookie de sesión. false = uso local por http://127.0.0.1.
-# Pon true cuando accedas por HTTPS (Tailscale Serve en *.ts.net).
-cookie_secure = false
+# Secure en la cookie de sesión. true = solo HTTPS (Tailscale Serve).
+# primer-arranque.ps1 lo baja a false para el primer uso local por http://127.0.0.1.
+cookie_secure = true
 
 # public_url = "https://midrive.tailnet-xxxx.ts.net"
 

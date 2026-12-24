@@ -31,8 +31,9 @@ tmp-uploads/
 thumbs/
 test-restores/
 
-# Capturas con datos personales
-screenshots/
+# Capturas con datos personales (salvo la genérica del README)
+screenshots/*
+!screenshots/login.png
 
 # Sistema e IDE
 .DS_Store

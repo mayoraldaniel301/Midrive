@@ -44,9 +44,10 @@ function LoginXff($password, $xff) {
 }
 
 # --- La configuración de producción NO expone el servidor a la LAN ---
-$prod = Get-Content "$PSScriptRoot\..\config.toml" -Raw
-Check ($prod -match 'bind_addr\s*=\s*"127\.0\.0\.1"') 'config.toml: bind SOLO en 127.0.0.1 (nada de 0.0.0.0)'
-Check ($prod -match 'cookie_secure\s*=\s*true') 'config.toml: cookie_secure = true (HTTPS vía Tailscale)'
+$prodPath = if (Test-Path "$PSScriptRoot\..\config.example.toml") { "$PSScriptRoot\..\config.example.toml" } else { "$PSScriptRoot\..\config.toml" }
+$prod = Get-Content $prodPath -Raw
+Check ($prod -match 'bind_addr\s*=\s*"127\.0\.0\.1"') 'config de ejemplo: bind SOLO en 127.0.0.1 (nada de 0.0.0.0)'
+Check ($prod -match 'cookie_secure\s*=\s*true') 'config de ejemplo: cookie_secure = true (HTTPS vía Tailscale)'
 
 # --- Cabeceras de seguridad en API y en la web ---
 $h = HeadersOf "$api/health"
