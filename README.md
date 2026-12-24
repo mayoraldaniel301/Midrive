@@ -1,3 +1,5 @@
+<img src="assets/banner-midrive.png" alt="MiDrive" width="100%" />
+
 # MiDrive — tu nube personal en tu PC
 
 MiDrive es un servidor de archivos personal y monousuario familiar que corre en tu propio PC con Windows: guarda los archivos en tu SSD, los metadatos en SQLite, y sirve una web rápida (React) desde el mismo proceso. Sin cuentas de terceros, sin telemetría y sin exponer nada a internet por defecto: escucha solo en `127.0.0.1` y, si quieres acceder desde el móvil fuera de casa, se publica con **Tailscale Serve** (solo dentro de tu tailnet, nunca Funnel).
@@ -142,3 +144,7 @@ MiDrive is a personal, self-hosted file server for Windows: a Rust backend (axum
 **Quick start:** run `.\scripts\primer-arranque.ps1`, then `npm ci && npm run build` inside `frontend\`, then `cargo run --release`. Open <http://127.0.0.1:18080>, register the first account, then set `allow_registration = false`. A release ZIP (exe + compiled frontend + scripts, no data) can be built by the *Release* workflow or manually — see “Release” above. TeraBox cloud storage is optional, disabled by default, and **not tested against the real API**.
 
 Licensed under the MIT License. Third-party licenses: see `THIRD_PARTY_LICENSES.md`.
+
+## Estado del proyecto
+
+Proyecto personal en desarrollo y aprendizaje: funciona para uso propio/familiar en Windows, pero sigue evolucionando y puede cambiar. Úsalo bajo tu responsabilidad y mantén copias de seguridad de tus datos (ver `backup.ps1`).
