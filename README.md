@@ -2,6 +2,8 @@
 
 # MiDrive — tu nube personal en tu PC
 
+[![CI](https://github.com/mayoraldaniel301/Midrive/actions/workflows/ci.yml/badge.svg)](https://github.com/mayoraldaniel301/Midrive/actions/workflows/ci.yml) [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE) [![Última release](https://img.shields.io/github/v/release/mayoraldaniel301/Midrive)](https://github.com/mayoraldaniel301/Midrive/releases/latest)
+
 MiDrive es un servidor de archivos personal y monousuario familiar que corre en tu propio PC con Windows: guarda los archivos en tu SSD, los metadatos en SQLite, y sirve una web rápida (React) desde el mismo proceso. Sin cuentas de terceros, sin telemetría y sin exponer nada a internet por defecto: escucha solo en `127.0.0.1` y, si quieres acceder desde el móvil fuera de casa, se publica con **Tailscale Serve** (solo dentro de tu tailnet, nunca Funnel).
 
 ## Capturas
