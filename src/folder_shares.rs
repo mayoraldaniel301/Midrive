@@ -13,7 +13,7 @@ use axum::{
     extract::{ConnectInfo, Path, State},
     http::{
         header::{HeaderValue, SET_COOKIE},
-        HeaderMap, StatusCode,
+        HeaderMap, StatusCode, Uri,
     },
     response::{IntoResponse, Response},
     Json,
@@ -64,6 +64,11 @@ pub async fn create_folder_share(
     };
     let password_hash = match req.password.filter(|p| !p.is_empty()) {
         None => None,
+        Some(password) if password.chars().count() > 128 => {
+            return Err(ApiError::BadRequest(
+                "la contraseña debe tener como máximo 128 caracteres".into(),
+            ))
+        }
         Some(password) if password.chars().count() >= 8 => {
             Some(auth::hash_password(password).await?)
         }
@@ -165,6 +170,18 @@ async fn folder_share(
             "carpeta no encontrada o caducada".into(),
         ));
     }
+    // Carpeta en la papelera (o inexistente): el enlace deja de servir.
+    let folder_id: String = row.get("folder_id");
+    let deleted_at: Option<Option<String>> =
+        sqlx::query_scalar("SELECT deleted_at FROM files WHERE id = ?1")
+            .bind(&folder_id)
+            .fetch_optional(&state.pool)
+            .await?;
+    if matches!(deleted_at, None | Some(Some(_))) {
+        return Err(ApiError::NotFound(
+            "carpeta no encontrada o caducada".into(),
+        ));
+    }
     Ok((
         row.get("folder_id"),
         row.get("password_hash"),
@@ -216,6 +233,7 @@ pub async fn public_folder_unlock(
     State(state): State<AppState>,
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
+    uri: Uri,
     Path(token): Path<String>,
     Json(req): Json<serde_json::Value>,
 ) -> ApiResult<Response> {
@@ -250,10 +268,12 @@ pub async fn public_folder_unlock(
         .execute(&state.pool)
         .await?;
     let mut response = StatusCode::NO_CONTENT.into_response();
+    let secure = auth::effective_secure(&state, &headers, Some(&uri));
     response.headers_mut().insert(
         SET_COOKIE,
         HeaderValue::from_str(&format!(
-            "midrive_folder={unlock}; Path=/api/public; HttpOnly; SameSite=Strict; Max-Age=86400"
+            "midrive_folder={unlock}; Path=/api/public; HttpOnly; SameSite=Strict; Max-Age=86400{}",
+            if secure { "; Secure" } else { "" }
         ))
         .unwrap(),
     );

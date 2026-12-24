@@ -8,7 +8,7 @@ use axum::{
     extract::{ConnectInfo, Path, Query, State},
     http::{
         header::{HeaderValue, SET_COOKIE},
-        HeaderMap, StatusCode,
+        HeaderMap, StatusCode, Uri,
     },
     response::{IntoResponse, Response},
     Json,
@@ -237,6 +237,11 @@ pub async fn create_album_share(
     };
     let password_hash = match req.password.filter(|p| !p.is_empty()) {
         None => None,
+        Some(password) if password.chars().count() > 128 => {
+            return Err(ApiError::BadRequest(
+                "la contraseña debe tener como máximo 128 caracteres".into(),
+            ))
+        }
         Some(password) if password.chars().count() >= 8 => {
             Some(auth::hash_password(password).await?)
         }
@@ -328,6 +333,7 @@ pub async fn public_album_unlock(
     State(state): State<AppState>,
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     headers: HeaderMap,
+    uri: Uri,
     Path(token): Path<String>,
     Json(req): Json<serde_json::Value>,
 ) -> ApiResult<Response> {
@@ -362,10 +368,12 @@ pub async fn public_album_unlock(
         .execute(&state.pool)
         .await?;
     let mut response = StatusCode::NO_CONTENT.into_response();
+    let secure = auth::effective_secure(&state, &headers, Some(&uri));
     response.headers_mut().insert(
         SET_COOKIE,
         HeaderValue::from_str(&format!(
-            "midrive_album={unlock}; Path=/api/public; HttpOnly; SameSite=Strict; Max-Age=86400"
+            "midrive_album={unlock}; Path=/api/public; HttpOnly; SameSite=Strict; Max-Age=86400{}",
+            if secure { "; Secure" } else { "" }
         ))
         .unwrap(),
     );

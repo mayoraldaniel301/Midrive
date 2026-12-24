@@ -346,33 +346,81 @@ pub async fn upload(
     let mut hasher = Sha256::new();
     let mut saved_file = false;
 
-    while let Some(mut field) = multipart
-        .next_field()
-        .await
-        .map_err(|e| ApiError::BadRequest(format!("multipart inválido: {e}")))?
-    {
-        match field.name().unwrap_or("") {
-            "parent_id" => {
-                let text = field
-                    .text()
-                    .await
-                    .map_err(|e| ApiError::BadRequest(format!("campo parent_id inválido: {e}")))?;
-                parent_raw = Some(text.trim().to_string());
+    // Limpieza del temporal en CUALQUIER error a partir de su creación.
+    async fn cleanup(tmp_path: &std::path::Path) {
+        let _ = tokio::fs::remove_file(tmp_path).await;
+    }
+
+    // Cuota/espacio durante el streaming: se comprueba cada ~1 MiB recibidos,
+    // no solo al final, para no escribir gigabytes que luego se rechazan.
+    let mut next_check: i64 = 1024 * 1024;
+    loop {
+        let mut field = match multipart.next_field().await {
+            Ok(Some(f)) => f,
+            Ok(None) => break,
+            Err(e) => {
+                cleanup(&tmp_path).await;
+                return Err(ApiError::BadRequest(format!("multipart inválido: {e}")));
             }
+        };
+        match field.name().unwrap_or("") {
+            "parent_id" => match field.text().await {
+                Ok(text) => parent_raw = Some(text.trim().to_string()),
+                Err(e) => {
+                    cleanup(&tmp_path).await;
+                    return Err(ApiError::BadRequest(format!(
+                        "campo parent_id inválido: {e}"
+                    )));
+                }
+            },
             "file" => {
                 orig_name = field.file_name().map(|s| s.to_string());
                 mime = field.content_type().map(|s| s.to_string());
-                let mut out = tokio::fs::File::create(&tmp_path).await?;
-                while let Some(chunk) = field
-                    .chunk()
-                    .await
-                    .map_err(|e| ApiError::BadRequest(format!("error leyendo subida: {e}")))?
-                {
-                    size += chunk.len() as i64;
-                    hasher.update(&chunk);
-                    out.write_all(&chunk).await?;
+                let mut out = match tokio::fs::File::create(&tmp_path).await {
+                    Ok(f) => f,
+                    Err(e) => {
+                        cleanup(&tmp_path).await;
+                        return Err(e.into());
+                    }
+                };
+                loop {
+                    match field.chunk().await {
+                        Ok(Some(chunk)) => {
+                            size += chunk.len() as i64;
+                            hasher.update(&chunk);
+                            if size >= next_check {
+                                next_check += 1024 * 1024;
+                                if let Err(e) = check_quota(&state, &user.id, size).await {
+                                    drop(out);
+                                    cleanup(&tmp_path).await;
+                                    return Err(e);
+                                }
+                                if let Err(e) = check_disk_space(&state, size).await {
+                                    drop(out);
+                                    cleanup(&tmp_path).await;
+                                    return Err(e);
+                                }
+                            }
+                            if let Err(e) = out.write_all(&chunk).await {
+                                drop(out);
+                                cleanup(&tmp_path).await;
+                                return Err(e.into());
+                            }
+                        }
+                        Ok(None) => break,
+                        Err(e) => {
+                            drop(out);
+                            cleanup(&tmp_path).await;
+                            return Err(ApiError::BadRequest(format!("error leyendo subida: {e}")));
+                        }
+                    }
                 }
-                out.flush().await?;
+                if let Err(e) = out.flush().await {
+                    drop(out);
+                    cleanup(&tmp_path).await;
+                    return Err(e.into());
+                }
+                drop(out);
                 saved_file = true;
             }
             _ => {
@@ -380,11 +428,6 @@ pub async fn upload(
                 let _ = field.bytes().await;
             }
         }
-    }
-
-    // Limpieza del temporal si algo salió mal a partir de aquí.
-    async fn cleanup(tmp_path: &std::path::Path) {
-        let _ = tokio::fs::remove_file(tmp_path).await;
     }
 
     if !saved_file {
@@ -756,7 +799,7 @@ pub async fn update_metadata(
     )))
 }
 
-async fn require_admin(state: &AppState, user: &AuthUser) -> ApiResult<()> {
+pub(crate) async fn require_admin(state: &AppState, user: &AuthUser) -> ApiResult<()> {
     if db::user_is_admin(&state.pool, &user.id).await? {
         Ok(())
     } else {

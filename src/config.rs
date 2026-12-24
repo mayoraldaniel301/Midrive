@@ -117,7 +117,7 @@ fn default_bind() -> String {
     "127.0.0.1".to_string()
 }
 fn default_port() -> u16 {
-    8080
+    18080
 }
 fn default_true() -> bool {
     true
@@ -185,6 +185,12 @@ pub fn load() -> anyhow::Result<Config> {
         let text = std::fs::read_to_string(&cfg_path)?;
         toml::from_str(&text)?
     } else {
+        // eprintln (no tracing): load() puede correr antes de init del subscriber.
+        eprintln!(
+            "AVISO: no se encuentra {cfg_path}; se usan los valores por defecto (puerto 18080, \
+             registro abierto: ejecútalo de nuevo con tu config.toml o con \
+             scripts\\primer-arranque.ps1 para configurarlo)"
+        );
         Config::default()
     };
 
@@ -261,4 +267,13 @@ pub fn load() -> anyhow::Result<Config> {
         cfg.data_dir = env::current_dir()?.join(&cfg.data_dir);
     }
     Ok(cfg)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::default_port;
+    #[test]
+    fn puerto_por_defecto_es_18080() {
+        assert_eq!(default_port(), 18080);
+    }
 }

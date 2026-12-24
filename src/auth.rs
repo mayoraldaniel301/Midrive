@@ -815,12 +815,26 @@ pub async fn twofa_disable(
         "la contraseña no coincide",
     )
     .await?;
+    // Intentos del código 2FA acotados igual que la contraseña: sin esto,
+    // quien robe la contraseña podría probar códigos TOTP sin límite.
+    let code_key = format!(
+        "2fa-disable-code:{}:{}",
+        user.id,
+        client_ip(ip.0.ip(), &headers)
+    );
+    if let Err(retry) = state.login_guard.check(&code_key) {
+        return Err(ApiError::TooManyRequests(retry));
+    }
     let secret = rec.totp_secret.clone().unwrap_or_default();
     let code_ok =
         verify_totp(&secret, &req.code) || verify_recovery(&state, &user.id, &req.code).await?;
     if !code_ok {
+        if let Some(retry) = state.login_guard.record_failure(&code_key) {
+            return Err(ApiError::TooManyRequests(retry));
+        }
         return Err(ApiError::Unauthorized("código incorrecto".into()));
     }
+    state.login_guard.record_success(&code_key);
     db::clear_totp(&state.pool, &user.id).await?;
     crate::features::log_activity(
         &state,

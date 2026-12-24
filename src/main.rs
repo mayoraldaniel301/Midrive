@@ -311,7 +311,12 @@ async fn main() -> anyhow::Result<()> {
     // Rutas de archivos: todas exigen sesión (extractor AuthUser en cada
     // handler) y operan solo sobre archivos del usuario logueado.
     let files = Router::new()
-        .route("/files", get(handlers::list_files).post(handlers::upload))
+        .route(
+            "/files",
+            get(handlers::list_files)
+                .post(handlers::upload)
+                .layer(DefaultBodyLimit::disable()),
+        )
         .route(
             "/folders",
             get(handlers::list_folders).post(handlers::create_folder),
@@ -347,7 +352,8 @@ async fn main() -> anyhow::Result<()> {
         .route("/files/{id}/thumbnail", get(features::thumbnail))
         .route(
             "/files/{id}/content",
-            axum::routing::put(features::save_text_content),
+            axum::routing::put(features::save_text_content)
+                .layer(DefaultBodyLimit::max(8 * 1024 * 1024)),
         )
         .route("/files/{id}/versions", get(features::list_file_versions))
         .route(
@@ -421,7 +427,10 @@ async fn main() -> anyhow::Result<()> {
             "/uploads/{id}",
             get(uploads::upload_status).delete(uploads::abort_upload),
         )
-        .route("/uploads/{id}/chunks/{index}", put(uploads::put_chunk))
+        .route(
+            "/uploads/{id}/chunks/{index}",
+            put(uploads::put_chunk).layer(DefaultBodyLimit::disable()),
+        )
         .route("/uploads/{id}/finish", post(uploads::finish_upload));
 
     let api = Router::new()
@@ -472,10 +481,10 @@ async fn main() -> anyhow::Result<()> {
         .route("/me", get(auth::me))
         .merge(files)
         .layer(middleware::from_fn_with_state(state.clone(), csrf_guard))
-        .with_state(state)
-        // Sin límite de tamaño de petición: las subidas van en streaming
-        // a disco, no a RAM, así que no hay que limitarlas a 2 MB.
-        .layer(DefaultBodyLimit::disable());
+        .with_state(state);
+    // Límite de cuerpo por defecto de axum (2 MiB) para JSON; solo las
+    // subidas en streaming (multipart y trozos) lo tienen desactivado,
+    // y el editor de texto un máximo propio algo mayor (ver rutas).
 
     // Web (Fase 3): frontend/dist compilado, con fallback SPA en web::spa.
     // En desarrollo se usa Vite (npm run dev en :5173) con proxy a /api.

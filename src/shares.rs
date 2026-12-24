@@ -160,6 +160,11 @@ pub async fn create_share(
                     "la contraseña del enlace debe tener al menos 8 caracteres".into(),
                 ));
             }
+            if p.chars().count() > 128 {
+                return Err(ApiError::BadRequest(
+                    "la contraseña del enlace debe tener como máximo 128 caracteres".into(),
+                ));
+            }
             Some(auth::hash_password(p).await?)
         }
     };

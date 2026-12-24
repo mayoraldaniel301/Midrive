@@ -272,7 +272,7 @@ pub async fn finish_upload(
     }
     db::delete_upload(&state.pool, &rec.id).await?;
     crate::features::log_activity(&state, &user.id, &user.username, "upload", &rec.name).await;
-    crate::terabox::enqueue_for_upload(&state, &rec.id, &user.id).await;
+    crate::terabox::enqueue_for_upload(&state, &file_rec.id, &user.id).await;
 
     Ok((StatusCode::CREATED, Json(FileInfo::from(&file_rec))))
 }

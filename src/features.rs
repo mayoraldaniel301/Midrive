@@ -601,6 +601,20 @@ fn default_time() -> String {
     "03:00".to_string()
 }
 
+/// backup.ps1 vive junto al ejecutable (en la entrega van en la misma
+/// carpeta); en desarrollo se busca junto al manifiesto del crate.
+pub fn backup_script_path() -> std::path::PathBuf {
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            let candidate = dir.join("backup.ps1");
+            if candidate.exists() {
+                return candidate;
+            }
+        }
+    }
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("backup.ps1")
+}
+
 pub fn build_schedule_command(
     destination: &str,
     frequency: &str,
@@ -608,7 +622,7 @@ pub fn build_schedule_command(
     time: &str,
     task_name: &str,
 ) -> String {
-    let script = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("backup.ps1");
+    let script = backup_script_path();
     let tr = format!(
         "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"{}\" -Destination \"{}\" -Keep {}",
         script.display(), destination, keep
@@ -640,15 +654,31 @@ fn drive_letter(path: &std::path::Path) -> Option<char> {
 /// con confirm=true: crea la tarea con schtasks.exe.
 pub async fn schedule_backup(
     State(state): State<AppState>,
-    _user: AuthUser,
+    user: AuthUser,
     Json(req): Json<ScheduleReq>,
 ) -> ApiResult<Json<ScheduleResult>> {
+    // Programar tareas del sistema es acción de administrador, no de cualquier usuario.
+    crate::handlers::require_admin(&state, &user).await?;
     let destination = req.destination.trim().to_string();
     if destination.is_empty()
         || destination.contains('"')
         || destination.chars().any(|c| c.is_control())
     {
         return Err(ApiError::BadRequest("destino de copia no válido".into()));
+    }
+    let dest_path = std::path::Path::new(&destination);
+    if !dest_path.is_absolute() {
+        return Err(ApiError::BadRequest(
+            "el destino debe ser una ruta absoluta (p. ej. E:\\CopiasMiDrive)".into(),
+        ));
+    }
+    if dest_path
+        .components()
+        .any(|c| matches!(c, std::path::Component::ParentDir))
+    {
+        return Err(ApiError::BadRequest(
+            "el destino no puede contener '..'".into(),
+        ));
     }
     let dest_abs = std::path::Path::new(&destination);
     let dest_abs = if dest_abs.is_absolute() {
@@ -715,7 +745,7 @@ pub async fn schedule_backup(
             same_disk,
         }));
     }
-    let script = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("backup.ps1");
+    let script = backup_script_path();
     let tr = format!(
         "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"{}\" -Destination \"{}\" -Keep {}",
         script.display(), destination, req.keep
