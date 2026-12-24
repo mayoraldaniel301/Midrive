@@ -39,7 +39,9 @@ Write-Host "Creado config.toml con data_dir = $DataDir"
 
 if (-not (Test-Path 'terabox.secrets.toml')) {
     $bytes = New-Object byte[] 32
-    [System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+    $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    $rng.GetBytes($bytes)
+    $rng.Dispose()
     $salt = ([System.BitConverter]::ToString($bytes) -replace '-', '').ToLowerInvariant()
     @"
 # Secretos de TeraBox generados localmente por primer-arranque.ps1.
