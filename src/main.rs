@@ -6,6 +6,7 @@ mod config;
 mod db;
 mod error;
 mod features;
+mod folder_shares;
 mod handlers;
 mod integrity;
 mod photos;
@@ -367,6 +368,18 @@ async fn main() -> anyhow::Result<()> {
             "/albums/{id}/photos/{file_id}",
             axum::routing::delete(photos::remove_album_item),
         )
+        .route(
+            "/files/{id}/folder-share",
+            post(folder_shares::create_folder_share),
+        )
+        .route(
+            "/files/{id}/folder-shares",
+            get(folder_shares::list_folder_shares),
+        )
+        .route(
+            "/files/{id}/folder-shares/{share_id}",
+            axum::routing::delete(folder_shares::revoke_folder_share),
+        )
         .route("/albums/{id}/shares", post(photos::create_album_share))
         .route(
             "/albums/{id}/shares/{share_id}",
@@ -438,6 +451,22 @@ async fn main() -> anyhow::Result<()> {
         .route(
             "/public/albums/{token}/files/{file_id}",
             get(photos::public_album_download),
+        )
+        .route(
+            "/public/folders/{token}",
+            get(folder_shares::public_folder_meta),
+        )
+        .route(
+            "/public/folders/{token}/unlock",
+            post(folder_shares::public_folder_unlock),
+        )
+        .route(
+            "/public/folders/{token}/files",
+            get(folder_shares::public_folder_files),
+        )
+        .route(
+            "/public/folders/{token}/files/{file_id}",
+            get(folder_shares::public_folder_download),
         )
         // Protegidas
         .route("/me", get(auth::me))

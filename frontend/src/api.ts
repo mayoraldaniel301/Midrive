@@ -310,6 +310,36 @@ export const unlockShare = (token: string, password: string) =>
 export const publicDownloadUrl = (token: string, inline = false) =>
   `/api/public/shares/${encodeURIComponent(token)}/download${inline ? '?inline=1' : ''}`
 
+// --- Carpetas compartidas (v0.1.1) ---
+export type FolderShareInfo = ShareInfo
+export interface PublicFolderEntry {
+  id: string
+  name: string
+  path: string
+  is_dir: boolean
+  size: number
+  mime?: string | null
+  updated_at: string
+}
+export const createFolderShare = (
+  folderId: string,
+  opts: { expires_in_days?: number | null; password?: string },
+) => jsonPost<CreatedShare>(`/api/files/${encodeURIComponent(folderId)}/folder-share`, opts)
+export const listFolderShares = (folderId: string) =>
+  api<FolderShareInfo[]>(`/api/files/${encodeURIComponent(folderId)}/folder-shares`)
+export const revokeFolderShare = (folderId: string, shareId: string) =>
+  api<void>(`/api/files/${encodeURIComponent(folderId)}/folder-shares/${encodeURIComponent(shareId)}`, { method: 'DELETE' })
+export const getPublicFolderMeta = (token: string) =>
+  api<{ requires_password: boolean; name: string | null; file_count: number | null }>(
+    `/api/public/folders/${encodeURIComponent(token)}`,
+  )
+export const unlockPublicFolder = (token: string, password: string) =>
+  jsonPost<void>(`/api/public/folders/${encodeURIComponent(token)}/unlock`, { password })
+export const getPublicFolderFiles = (token: string) =>
+  api<PublicFolderEntry[]>(`/api/public/folders/${encodeURIComponent(token)}/files`)
+export const publicFolderDownloadUrl = (token: string, fileId: string) =>
+  `/api/public/folders/${encodeURIComponent(token)}/files/${encodeURIComponent(fileId)}`
+
 // --- Favoritos, recientes, duplicados, ajustes (Parte 2) ---
 export const toggleFavorite = (id: string) =>
   jsonPost<{ favorite: boolean }>(`/api/files/${encodeURIComponent(id)}/favorite`, {})

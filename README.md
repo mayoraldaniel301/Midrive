@@ -9,6 +9,7 @@ MiDrive es un servidor de archivos personal y monousuario familiar que corre en 
 - Explorador con carpetas anidadas, búsqueda avanzada (nombre, tipo, fecha, tamaño y contenido de texto), favoritos, recientes, duplicados por SHA-256 y papelera con restauración por lotes.
 - Subidas reanudables por trozos (sobreviven a cortes y reinicios), descargas con Range, vista previa de imagen/vídeo/audio/PDF/texto y editor de `.txt`/`.md` con historial de versiones (máx. 5).
 - Galería de fotos con EXIF, álbumes y enlaces públicos de solo lectura (con contraseña y caducidad opcionales).
+- Carpetas enteras compartidas con enlace público de solo lectura (`/folder/<token>`): mismo sistema de contraseña, caducidad y bloqueo tras intentos que los álbumes, con el árbol completo (subcarpetas incluidas) y descarga de cada archivo.
 - Cuentas con login por usuario, sesiones revocables, 2FA TOTP con códigos de recuperación, bloqueo tras intentos fallidos y administración de cuotas por usuario.
 - PWA instalable, modo sin conexión para lo que marques, gestos y atajos (`Ctrl+K` paleta de comandos, `?` ayuda).
 - Diseño responsive con temas claro/oscuro, temas de temporada, modo compacto y ajuste de animaciones persistente.

@@ -1893,6 +1893,10 @@ body {
 .daily-empty-state svg { width: 92px; height: auto; color: var(--border-strong); }
 .daily-empty-state p { margin: 0; }
 .login-logo { margin: 0; }
+.shared-folder-list { display: grid; gap: .45rem; margin: 1rem 0; padding: 0; list-style: none; text-align: left; }
+.shared-folder-list li { padding: .6rem .75rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md); overflow-wrap: anywhere; }
+.shared-folder-list a { color: var(--accent-strong); font-weight: 600; }
+.shared-folder-dir { color: var(--text-dim); font-weight: 600; }
 .storage-low-disk { display: block; margin-top: 4px; color: var(--danger); font-weight: 700; font-size: var(--text-sm); }
 .integrity-alert {
   display: block; width: calc(100% - 2rem); margin: .75rem 1rem 0; padding: .7rem .9rem;

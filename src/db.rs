@@ -407,6 +407,20 @@ pub async fn init_pool(db_path: &Path) -> anyhow::Result<SqlitePool> {
     .execute(&pool)
     .await?;
     sqlx::query(
+        "CREATE TABLE IF NOT EXISTS folder_shares (
+            id TEXT PRIMARY KEY,
+            folder_id TEXT NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+            owner TEXT NOT NULL,
+            token_hash TEXT NOT NULL UNIQUE,
+            password_hash TEXT,
+            unlock_token_hash TEXT,
+            expires_at TEXT,
+            created_at TEXT NOT NULL
+        )",
+    )
+    .execute(&pool)
+    .await?;
+    sqlx::query(
         "CREATE TABLE IF NOT EXISTS file_versions (
             id TEXT PRIMARY KEY,
             file_id TEXT NOT NULL REFERENCES files(id) ON DELETE CASCADE,

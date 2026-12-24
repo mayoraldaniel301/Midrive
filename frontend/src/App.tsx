@@ -4,6 +4,7 @@ import {
   cancelUpload,
   changePassword,
   createFolder,
+  createFolderShare,
   createShare,
   deleteFile,
   exportFolder,
@@ -30,6 +31,7 @@ import {
   listFolders,
   listRecents,
   listSessions,
+  listFolderShares,
   listShares,
   listStoredUploads,
   listTrash,
@@ -44,6 +46,7 @@ import {
   restoreFile,
   restoreFromTerabox,
   revokeSession,
+  revokeFolderShare,
   revokeShare,
   searchFiles,
   thumbnailUrl,
@@ -80,6 +83,7 @@ import TextEditor from './TextEditor'
 import AdminView from './AdminView'
 import SharePage from './SharePage'
 import AlbumSharePage from './AlbumSharePage'
+import FolderSharePage from './FolderSharePage'
 const PreviewBody = lazy(() => import('./PreviewBody'))
 const LazySettingsView = lazy(() => import('./SettingsView'))
 const LazyTrashView = lazy(() => import('./TrashView'))
@@ -159,6 +163,7 @@ type ModalState =
   | { type: 'bulkMove'; ids: string[] }
   | { type: 'deleteMany'; ids: string[] }
   | { type: 'share'; item: FileInfo }
+  | { type: 'shareFolder'; item: FileInfo }
   | { type: 'shareMany'; items: FileInfo[] }
 
 type Section = 'daily' | 'files' | 'photos' | 'trash' | 'favorites' | 'recents' | 'duplicates' | 'offline' | 'settings' | 'admin'
@@ -808,11 +813,13 @@ export default function App() {
   const [sharePassword, setSharePassword] = useState('')
   const [createdShare, setCreatedShare] = useState<CreatedShare | null>(null)
   const [sharesList, setSharesList] = useState<ShareInfo[]>([])
+  const [folderSharesList, setFolderSharesList] = useState<ShareInfo[]>([])
   const [publicUrl, setPublicUrl] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   // Ruta pública /s/<token> (sin login): token de la URL si existe.
   const shareToken = window.location.pathname.match(/^\/s\/([0-9a-fA-F]+)/)?.[1] ?? null
   const albumShareToken = window.location.pathname.match(/^\/album\/([0-9a-fA-F]+)/)?.[1] ?? null
+  const folderShareToken = window.location.pathname.match(/^\/folder\/([0-9a-fA-F]+)/)?.[1] ?? null
   const [modal, setModal] = useState<ModalState | null>(null)
   const [modalText, setModalText] = useState('')
   const [moveTarget, setMoveTarget] = useState<string | null>(null)
@@ -956,7 +963,7 @@ export default function App() {
 
   // Arranque: ¿quién soy? + ¿registro abierto?
   useEffect(() => {
-    if (shareToken || albumShareToken) {
+    if (shareToken || albumShareToken || folderShareToken) {
       // Página pública de enlace: sin sesión que comprobar.
       setAuthChecked(true)
       return
@@ -1646,6 +1653,47 @@ export default function App() {
     }
   }
 
+  function openFolderShare(item: FileInfo) {
+    setShareExpiry('never')
+    setSharePassword('')
+    setCreatedShare(null)
+    setCopied(false)
+    setFolderSharesList([])
+    setModal({ type: 'shareFolder', item })
+    getConfig()
+      .then((c) => setPublicUrl(c.public_url ?? null))
+      .catch(() => {})
+    listFolderShares(item.id)
+      .then(setFolderSharesList)
+      .catch((err: unknown) => handleError(err, 'No se pudieron cargar los enlaces'))
+  }
+
+  async function doCreateFolderShare(item: FileInfo) {
+    try {
+      const created = await createFolderShare(item.id, {
+        expires_in_days: shareExpiry === 'never' ? null : Number(shareExpiry),
+        password: sharePassword || undefined,
+      })
+      setCreatedShare(created)
+      setSharePassword('')
+      showToast('Enlace de carpeta creado')
+      setFolderSharesList(await listFolderShares(item.id))
+    } catch (err) {
+      handleError(err, 'No se pudo crear el enlace de la carpeta')
+    }
+  }
+
+  async function doRevokeFolderShare(item: FileInfo, shareId: string) {
+    try {
+      await revokeFolderShare(item.id, shareId)
+      if (createdShare?.id === shareId) setCreatedShare(null)
+      setFolderSharesList(await listFolderShares(item.id))
+      showToast('Enlace revocado')
+    } catch (err) {
+      handleError(err, 'No se pudo revocar el enlace')
+    }
+  }
+
   async function copyCreatedLink() {
     if (!createdShare) return
     const link = `${publicUrl ?? window.location.origin}${createdShare.url_path}`
@@ -1717,6 +1765,9 @@ export default function App() {
       case 'share':
         openShare(item)
         break
+      case 'shareFolder':
+        openFolderShare(item)
+        break
       case 'favorite':
         toggleFavorite(item.id)
           .then((r) => {
@@ -1768,7 +1819,7 @@ export default function App() {
   }
 
   async function submitModal() {
-    if (!modal || modal.type === 'share' || modal.type === 'shareMany') return
+    if (!modal || modal.type === 'share' || modal.type === 'shareMany' || modal.type === 'shareFolder') return
     try {
       if (modal.type === 'rename') {
         const name = modalText.trim()
@@ -1855,6 +1906,9 @@ export default function App() {
   }
   if (albumShareToken) {
     return <AlbumSharePage token={albumShareToken} />
+  }
+  if (folderShareToken) {
+    return <FolderSharePage token={folderShareToken} />
   }
 
   if (!authChecked) {
@@ -1947,9 +2001,11 @@ export default function App() {
                 ? 'Mover a…'
                 : modal.type === 'deleteMany'
                   ? 'Mover a la papelera'
-                  : modal.type === 'shareMany'
-                    ? 'Compartir enlaces'
-                    : 'Compartir enlace'
+                  : modal.type === 'shareFolder'
+                    ? 'Compartir carpeta'
+                    : modal.type === 'shareMany'
+                      ? 'Compartir enlaces'
+                      : 'Compartir enlace'
 
   async function do2faSetup() {
     try {
@@ -2840,6 +2896,9 @@ export default function App() {
               <button type="button" role="menuitem" onClick={() => menuAction('exportFolder', menu.item)}>
                 Exportar a carpeta
               </button>
+              <button type="button" role="menuitem" onClick={() => menuAction('shareFolder', menu.item)}>
+                Compartir carpeta…
+              </button>
             </>
           )}
           <button type="button" role="menuitem" onClick={() => menuAction('favorite', menu.item)}>
@@ -3003,7 +3062,7 @@ export default function App() {
               </div>
             )}
 
-            {modal.type === 'share' && (
+            {(modal.type === 'share' || modal.type === 'shareFolder') && (
               <div>
                 {createdShare ? (
                   <>
@@ -3046,18 +3105,18 @@ export default function App() {
                         onChange={(e) => setSharePassword(e.target.value)}
                       />
                     </label>
-                    <ArcButton variant="primary" type="button" onClick={() => void doCreateShare(modal.item)}>
+                    <ArcButton variant="primary" type="button" onClick={() => void (modal.type === 'shareFolder' ? doCreateFolderShare(modal.item) : doCreateShare(modal.item))}>
                       Crear enlace
                     </ArcButton>
                   </>
                 )}
 
-                {sharesList.length > 0 && (
+                {(modal.type === 'shareFolder' ? folderSharesList : sharesList).length > 0 && (
                   <div className="share-list">
                     <p className="confirm-text" style={{ fontWeight: 700, color: 'var(--text)' }}>
                       Enlaces existentes
                     </p>
-                    {sharesList.map((s) => (
+                    {(modal.type === 'shareFolder' ? folderSharesList : sharesList).map((s) => (
                       <div key={s.id} className="share-row">
                         <div className="share-row-main">
                           <div>{s.has_password ? 'Con contraseña' : 'Abierto'}</div>
@@ -3071,7 +3130,7 @@ export default function App() {
                           variant="danger"
                           size="sm"
                           type="button"
-                          onClick={() => void doRevokeShare(modal.item, s.id)}
+                          onClick={() => void (modal.type === 'shareFolder' ? doRevokeFolderShare(modal.item, s.id) : doRevokeShare(modal.item, s.id))}
                         >
                           Revocar
                         </ArcButton>
