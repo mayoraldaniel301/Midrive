@@ -1,0 +1,42 @@
+# Datos y configuración real (nunca al repositorio)
+config.toml
+terabox.secrets.toml
+.env
+.env.*
+!.env.example
+data/
+test-data/
+test-data-*/
+test-restores/
+exports/
+entrega/
+copias/
+backups/
+*.db
+*.db-wal
+*.db-shm
+backup-status.json
+
+# Artefactos de compilación
+target/
+node_modules/
+frontend/dist/
+.cargo-home/
+.npm-cache/
+
+# Logs y temporales
+logs/
+*.log
+tmp-uploads/
+thumbs/
+test-restores/
+
+# Capturas con datos personales
+screenshots/
+
+# Sistema e IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

@@ -1,0 +1,48 @@
+# Configuración de MiDrive (ejemplo, sin secretos).
+# Copia este archivo como config.toml junto a midrive.exe y ajústalo.
+# Se lee al arrancar desde la carpeta de trabajo.
+
+# Carpeta donde se guardan los archivos (blobs) y la base de datos metadata.db.
+# Relativa = carpeta "data" junto a midrive.exe. Pon otro disco si quieres
+# separar datos y programa.
+data_dir = ".\\data"
+
+# Dirección y puerto. Solo 127.0.0.1 a propósito: no se expone a la LAN.
+# El acceso desde fuera de casa va con Tailscale Serve (ver README).
+bind_addr = "127.0.0.1"
+port = 18080
+
+# Registro de usuarios: true solo la primera vez para crear tu cuenta;
+# luego false y reinicia: nadie más podrá registrarse (el login sigue).
+allow_registration = true
+
+# Secure en la cookie de sesión. false = uso local por http://127.0.0.1.
+# Pon true cuando accedas por HTTPS (Tailscale Serve en *.ts.net).
+cookie_secure = false
+
+# public_url = "https://midrive.tailnet-xxxx.ts.net"
+
+# Cuota por usuario en bytes (la papelera también cuenta). Ausente = sin límite.
+quota_per_user_bytes = 107374182400
+
+# Espacio libre mínimo en el disco de datos; por debajo, las subidas dan 507.
+min_free_bytes = 21474836480
+
+# Caché de miniaturas: al superar este tamaño se borran las más viejas. 0 = sin límite.
+thumb_cache_max_bytes = 536870912
+
+# Días que un archivo sobrevive en la papelera antes de borrarse solo. 0 = nunca.
+trash_retention_days = 30
+
+# Comprobación automática de integridad cada N horas. 0 = solo manual en Ajustes.
+integrity_check_interval_hours = 24
+
+log_retention_days = 14
+log_max_total_bytes = 104857600
+
+# TeraBox (opcional, desactivado por defecto, no probado con subida real).
+# Los secretos van en terabox.secrets.toml (no en este archivo).
+[terabox]
+enabled = false
+mode = "mirror"
+secrets_path = "terabox.secrets.toml"

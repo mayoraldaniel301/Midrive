@@ -1,0 +1,19 @@
+# Configuración SOLO para las pruebas smoke (tests\smoke-fase*.ps1):
+#   $env:MIDRIVE_CONFIG = ".\tests\config-test.toml"; cargo run
+# Difiere de config.toml en: datos en .\test-data (no toca tus datos reales),
+# cookie_secure=false (los scripts prueban por HTTP con curl) y una
+# public_url de prueba para verificar el endpoint /api/config.
+data_dir = ".\\test-data"
+bind_addr = "127.0.0.1"
+port = 18080
+allow_registration = true
+cookie_secure = false
+public_url = "https://midrive.example.ts.net"
+# Cuota pequeña a propósito para probar el 413 (16 MiB; las baterías
+# anteriores usan como mucho ~6 MiB a la vez, así que no interfieren).
+quota_per_user_bytes = 16777216
+trash_retention_days = 30
+# Desactivado en las baterías normales (el SSD real tiene espacio de sobra);
+# el 507 se prueba en smoke-fase6 con una instancia aislada en otro puerto.
+min_free_bytes = 0
+integrity_check_interval_hours = 0

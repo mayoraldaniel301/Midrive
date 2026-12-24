@@ -1,0 +1,58 @@
+/* Puente Arc ↔ sistema de diseño MiDrive: SOLO alias nuevos.
+   Los tokens que ya existen en styles.css (--surface, --accent, --border,
+   --danger, --text-sm…) NO se redefinen aquí: hacerlo con var(--mismo-nombre)
+   sería una referencia cíclica y el navegador anularía el valor. */
+:root {
+  --background: var(--bg);
+  --foreground: var(--text);
+  --surface-muted: var(--surface-2);
+  --surface-raised: var(--surface);
+  --text-secondary: var(--text-dim);
+  --text-muted: var(--text-dim);
+  --accent-foreground: var(--accent-text);
+  --accent-soft-hover: var(--surface-3);
+  --link-accent: var(--accent);
+  --btn-hover: var(--accent-strong);
+  --btn-step: 4px;
+  --btn-step-amount: 4px;
+  --control-height-sm: 38px;
+  --control-height-md: 44px;
+  --control-height-lg: 52px;
+  --radius-control: var(--r-md);
+  --radius-panel: var(--r-lg);
+  --radius-pill: var(--r-full);
+  --radius-surface: var(--r-xl);
+  --shadow-resting: var(--shadow-sm);
+  --shadow-raised: var(--shadow-md);
+  --shadow-floating: var(--shadow-lg);
+  --space-1: var(--sp-1);
+  --space-2: var(--sp-2);
+  --space-3: var(--sp-3);
+  --space-4: var(--sp-4);
+  --space-5: var(--sp-5);
+  --space-6: var(--sp-6);
+  --space-8: 32px;
+  --text-base: var(--text-md);
+  --text-3xl: 1.8rem;
+  --leading-body: 1.45;
+  --leading-display: 1.15;
+  --tracking-body: -0.01em;
+  --tracking-display: -0.02em;
+  --font-body: var(--font);
+  --font-display: var(--font);
+  --duration-instant: 80ms;
+  --duration-fast: 160ms;
+  --duration-standard: 240ms;
+  --duration-spring: 320ms;
+  --ease-standard: var(--ease);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.44, 1);
+  --ease-in-out: cubic-bezier(0.42, 0, 0.58, 1);
+  --feather: 6px;
+  --scrim: rgba(8, 12, 20, 0.55);
+  --v2-bg: var(--bg);
+  --v2-ink: var(--text);
+  --inset: 0px;
+  --sheet-max: 92dvh;
+  --sheet-extension: 0px;
+}
