@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MiDrive — Tu nube personal en tu propio PC</title>
+<meta name="description" content="MiDrive es tu servidor de archivos personal en Windows: explorador, galería, subidas reanudables y enlaces para compartir, en tu SSD y solo con acceso privado por Tailscale. Gratis, open source en Rust, sin telemetría.">
+<meta property="og:title" content="MiDrive — Tu nube personal, en tu PC"><meta property="og:description" content="Tus archivos en tu disco, tu nube sin terceros. Gratis, privado y open source.">
+<meta property="og:type" content="website"><meta property="og:url" content="https://midrive-3bt.pages.dev/">
+<meta property="og:image" content="https://midrive-3bt.pages.dev/banner-midrive.png"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0f1a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☁</text></svg>">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"MiDrive","operatingSystem":"Windows","applicationCategory":"UtilitiesApplication","offers":{"@type":"Offer","price":"0"},"description":"Servidor de archivos personal autoalojado en Windows, privado con Tailscale."}</script>
+<style>
+:root{--bg:#0a0f1a;--card:rgba(255,255,255,.045);--line:rgba(255,255,255,.09);--text:#eaf0f8;--muted:#9fb0c9;--accent:#5b94f7;--sky:#38bdf8;--green:#34d399;--radius:22px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+::selection{background:rgba(91,148,247,.35)}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
+.aurora{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
+.aurora::before,.aurora::after{content:"";position:absolute;width:55vmax;height:55vmax;border-radius:50%;filter:blur(90px);opacity:.24}
+.aurora::before{background:#1d4ed8;top:-28vmax;left:-16vmax}
+.aurora::after{background:#0369a1;bottom:-30vmax;right:-16vmax}
+.wrap{max-width:1120px;margin:auto;padding-left:calc(20px + env(safe-area-inset-left,0px));padding-right:calc(20px + env(safe-area-inset-right,0px))}
+.skip{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+.skip:focus{position:static;width:auto;height:auto;padding:.6rem 1rem;background:var(--accent);color:#061a3a;font-weight:700}
+.topbar{position:sticky;top:0;z-index:20;backdrop-filter:blur(16px);background:rgba(10,15,26,.78);border-bottom:1px solid var(--line)}
+.topbar-in{display:flex;align-items:center;gap:1.2rem;padding-top:calc(.7rem + env(safe-area-inset-top,0px));padding-bottom:.7rem}
+.logo{display:flex;align-items:center;gap:.6rem;color:var(--text);text-decoration:none;font-weight:800;font-size:1.15rem}
+.logo-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#2563eb,#0891b2);color:#fff;font-size:1.15rem;box-shadow:0 8px 22px rgba(37,99,235,.4)}
+.topnav{margin-left:auto;display:flex;gap:1.1rem;align-items:center}
+.topnav a{color:var(--muted);text-decoration:none;font-weight:600;font-size:.95rem}
+.topnav a:hover{color:var(--text)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:48px;padding:.8rem 1.5rem;border-radius:16px;font-weight:700;text-decoration:none;border:1px solid transparent;transition:transform .15s ease,background .15s ease}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:linear-gradient(135deg,#2563eb,#0e7490);color:#fff;box-shadow:0 10px 28px rgba(37,99,235,.35)}
+.btn-primary:hover{background:linear-gradient(135deg,#1d4ed8,#155e75)}
+.btn-ghost{background:rgba(255,255,255,.04);border-color:var(--line);color:var(--text)}
+.btn-ghost:hover{background:rgba(255,255,255,.09)}
+.btn-sm{min-height:40px;padding:.5rem 1rem;border-radius:12px;font-size:.92rem}
+.hero{display:grid;gap:2.6rem;align-items:center;padding:3.2rem 0 2.4rem}
+.eyebrow{display:inline-flex;align-items:center;gap:.5rem;border:1px solid var(--line);background:rgba(255,255,255,.05);border-radius:999px;padding:.35rem .9rem;font-size:.85rem;color:var(--muted);font-weight:600}
+.eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
+h1{font-size:clamp(2.6rem,7vw,4.4rem);line-height:1.03;letter-spacing:-.03em;margin:.9rem 0 1rem}
+h1 .grad{background:linear-gradient(90deg,#93c5fd,#dbeafe,#67e8f9);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--muted);font-size:clamp(1.05rem,2.4vw,1.25rem);line-height:1.55;max-width:34rem;margin:0 0 1.6rem}
+.cta-row{display:flex;flex-wrap:wrap;gap:.8rem}
+.micro{color:var(--muted);font-size:.9rem;margin-top:1rem}
+.micro code{color:var(--accent)}
+.phones{display:flex;justify-content:center;gap:1.4rem;position:relative}
+.phone{width:min(270px,44vw);aspect-ratio:390/844;background:#0d1526;border:1px solid rgba(255,255,255,.14);border-radius:44px;padding:10px;box-shadow:0 30px 70px rgba(0,0,0,.55)}
+.phone img{width:100%;height:100%;object-fit:contain;display:block;border-radius:36px;background:#101a2e}
+.phone.left{transform:rotate(-3deg) translateY(14px)}
+.phone.right{transform:rotate(2.5deg)}
+.phones::before{content:"";position:absolute;inset:auto 0 -8% 0;height:60%;background:radial-gradient(closest-side,rgba(91,148,247,.20),transparent);filter:blur(10px);z-index:-1}
+section{padding:2.6rem 0;scroll-margin-top:84px}
+h2{font-size:clamp(1.6rem,4vw,2.2rem);letter-spacing:-.02em;margin:0 0 .6rem}
+.sub{color:var(--muted);max-width:38rem;line-height:1.55;margin:0 0 1.8rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:1.4rem;backdrop-filter:blur(14px)}
+.card h3{margin:.7rem 0 .4rem;font-size:1.05rem}
+.card p{color:var(--muted);line-height:1.55;margin:0}
+.icon{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,rgba(37,99,235,.35),rgba(8,145,178,.35));border:1px solid var(--line)}
+.icon svg{width:24px;height:24px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.browser-shot{padding:.7rem}
+.browser-shot img{width:100%;height:auto;display:block;border-radius:16px}
+.browser-shot figcaption{color:var(--muted);font-size:.9rem;padding:.7rem .4rem .2rem;text-align:center}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem;counter-reset:step}
+.step{position:relative}
+.step::before{counter-increment:step;content:counter(step);position:absolute;top:1.1rem;right:1.2rem;font-size:2.2rem;font-weight:800;color:rgba(255,255,255,.10)}
+.step p{color:var(--muted);line-height:1.55;margin:0}
+.step code{color:var(--accent)}
+.secure{display:flex;flex-wrap:wrap;gap:.6rem}
+.pill{display:inline-flex;align-items:center;gap:.45rem;border:1px solid var(--line);background:rgba(255,255,255,.05);border-radius:999px;padding:.5rem 1rem;font-weight:600;font-size:.92rem}
+.pill svg{width:16px;height:16px;stroke:var(--green);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+details.card{padding:1.1rem 1.4rem}
+details.card+details.card{margin-top:.7rem}
+summary{cursor:pointer;font-weight:700}
+details p{color:var(--muted);line-height:1.55}
+.cta-final{text-align:center}
+.cta-final .btn{margin:.3rem}
+footer{border-top:1px solid var(--line);padding:1.6rem 0 calc(1.6rem + env(safe-area-inset-bottom,0px));color:var(--muted);font-size:.9rem}
+.foot-in{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between}
+footer a{color:var(--muted)}
+@media(min-width:920px){.hero{grid-template-columns:1.05fr .95fr;padding-top:4.5rem}.phone{width:min(300px,30vw)}}
+@media(max-width:640px){.topnav a:not(.btn){display:none}.phone.left,.phone.right{transform:none}.phones{gap:.7rem}.phone{flex:1 1 0;min-width:0;width:auto}.cta-row .btn{flex:1 1 100%}}
+@media(max-width:900px){.card,.topbar{backdrop-filter:none}.aurora::before,.aurora::after{filter:blur(50px)}}
+@media(forced-colors:active){h1 .grad{color:CanvasText;background:none;-webkit-background-clip:initial;background-clip:initial}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<div class="aurora" aria-hidden="true"></div>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<header class="topbar"><div class="wrap topbar-in">
+  <a class="logo" href="#"><span class="logo-mark" aria-hidden="true">☁</span>MiDrive</a>
+  <nav class="topnav" aria-label="Principal">
+    <a href="#funciones">Funciones</a><a href="#como">Cómo funciona</a><a href="#faq">FAQ</a>
+    <a class="btn btn-primary btn-sm" href="https://github.com/mayoraldaniel301/Midrive/releases/latest/download/MiDrive-entrega.zip">⬇ Descargar</a>
+  </nav>
+</div></header>
+<main id="contenido" class="wrap">
+  <div class="hero">
+    <div>
+      <span class="eyebrow"><i aria-hidden="true"></i> Gratis · Open source · Tus archivos en tu disco</span>
+      <h1>Tu nube personal,<br><span class="grad">en tu propio PC.</span></h1>
+      <p class="lead">MiDrive guarda tus archivos en tu SSD y los sirve desde tu ordenador: explorador, galería de fotos, subidas reanudables y enlaces para compartir. Sin cuentas de terceros, sin telemetría y sin exponer nada a internet.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/mayoraldaniel301/Midrive/releases/latest/download/MiDrive-entrega.zip">⬇ Descargar para Windows</a>
+        <a class="btn btn-ghost" href="https://github.com/mayoraldaniel301/Midrive">Ver el código en GitHub</a>
+      </div>
+      <p class="micro">Descarga el ZIP de la entrega, descomprímelo, ejecuta <code>.\scripts\primer-arranque.ps1</code> una vez y arranca con <code>iniciar-midrive.bat</code>. En ejecución no necesita Rust ni Node.</p>
+    </div>
+    <div class="phones" aria-label="Capturas de MiDrive en el móvil">
+      <div class="phone left"><img src="explorador-movil-oscuro.png" width="780" height="1688" alt="Explorador de archivos de MiDrive en el móvil, tema oscuro" loading="lazy"></div>
+      <div class="phone right"><img src="galeria-movil-oscuro.png" width="485" height="633" alt="Galería de fotos de MiDrive en el móvil" loading="lazy"></div>
+    </div>
+  </div>
+
+  <section id="funciones" aria-labelledby="funciones-h">
+    <h2 id="funciones-h">Todo tu disco, bien organizado</h2>
+    <p class="sub">Un servidor Rust + SQLite en tu PC y una web rápida (React) servida desde el mismo proceso, también instalable como PWA.</p>
+    <div class="grid">
+      <article class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><h3>Explorador completo</h3><p>Carpetas anidadas, búsqueda por nombre, tipo, fecha, tamaño y contenido, favoritos, recientes, duplicados por SHA-256 y papelera con restauración.</p></article>
+      <article class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg></div><h3>Subidas reanudables</h3><p>Subidas por trozos que sobreviven a cortes y reinicios, descargas reanudables y vista previa de imagen, vídeo, audio, PDF y texto.</p></article>
+      <article class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg></div><h3>Galería y recuerdos</h3><p>Fotos con datos EXIF, álbumes y una galería pensada para el móvil. Tus imágenes no salen de tu disco.</p></article>
+      <article class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7L12.5 19"/></svg></div><h3>Compartir con enlace</h3><p>Carpetas y álbumes con enlace público de solo lectura, con contraseña y caducidad opcionales y bloqueo tras intentos fallidos.</p></article>
+      <article class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div><h3>Cuentas seguras</h3><p>Login por usuario con argon2id, sesiones revocables, 2FA TOTP opcional con códigos de recuperación y cuotas por usuario.</p></article>
+      <article class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M21 3v6h-6"/><path d="M12 8v4l3 2"/></svg></div><h3>Copias de seguridad</h3><p>Copia a otro disco con <code>backup.ps1</code>, prueba de restauración con verificación SHA-256 y alertas de disco bajo o copia antigua.</p></article>
+    </div>
+    <figure class="card browser-shot" style="margin:1rem 0 0">
+      <img src="explorador-escritorio.png" width="1440" height="900" alt="Explorador de MiDrive en escritorio" loading="lazy">
+      <figcaption>El explorador en escritorio: mismas carpetas, misma velocidad, sin salir de tu red.</figcaption>
+    </figure>
+  </section>
+
+  <section id="como" aria-labelledby="como-h">
+    <h2 id="como-h">En marcha en minutos</h2>
+    <p class="sub">La entrega compilada no necesita Rust ni Node. Tú eliges en qué disco viven tus archivos.</p>
+    <div class="steps">
+      <article class="card step"><h3>Descarga y descomprime</h3><p>Baja <code>MiDrive-entrega.zip</code> de la última release y descomprímelo en una carpeta tuya.</p></article>
+      <article class="card step"><h3>Primer arranque guiado</h3><p>Ejecuta <code>.\scripts\primer-arranque.ps1</code>: crea tu <code>config.toml</code>, pregunta la carpeta de datos y genera los secretos en tu máquina.</p></article>
+      <article class="card step"><h3>Arranca y regístrate</h3><p>Doble clic en <code>iniciar-midrive.bat</code>, abre <code>http://127.0.0.1:18080</code>, crea tu cuenta y después pon <code>allow_registration = false</code>: nadie más podrá registrarse.</p></article>
+    </div>
+    <p class="sub" style="margin-top:1.4rem">Tu disco, bajo tu control:</p>
+    <div class="secure">
+      <span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Solo 127.0.0.1:18080</span>
+      <span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Tailscale Serve, nunca Funnel</span>
+      <span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>argon2id + 2FA opcional</span>
+      <span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Integridad SHA-256</span>
+      <span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Sin telemetría</span>
+    </div>
+  </section>
+
+  <section id="faq" aria-labelledby="faq-h">
+    <h2 id="faq-h">Preguntas frecuentes</h2>
+    <details class="card"><summary>¿Necesito internet o abrir puertos?</summary><p>No. MiDrive escucha solo en <code>127.0.0.1</code>. Para entrar desde el móvil fuera de casa se publica con Tailscale Serve (solo dentro de tu tailnet). Nunca uses <code>tailscale funnel</code> ni expongas el puerto a internet.</p></details>
+    <details class="card"><summary>¿Dónde viven mis archivos?</summary><p>En el disco que elijas en <code>data_dir</code> (blobs + base de datos SQLite), en tu propio PC. Nada se sube a la nube de nadie.</p></details>
+    <details class="card"><summary>¿Puedo compartir una carpeta sin dar acceso a todo?</summary><p>Sí: cada carpeta o álbum puede tener un enlace de solo lectura con contraseña y caducidad opcionales. Quien lo tenga solo ve ese contenido.</p></details>
+    <details class="card"><summary>Dejé el registro abierto, ¿puede entrar cualquiera?</summary><p>Solo mientras <code>allow_registration = true</code>. Crea tu cuenta, ponlo a <code>false</code> en <code>config.toml</code> y reinicia: el registro se cierra y el login sigue funcionando.</p></details>
+  </section>
+
+  <section class="cta-final" aria-labelledby="cta-h">
+    <h2 id="cta-h">Tu nube, en tu PC</h2>
+    <p class="sub" style="margin-left:auto;margin-right:auto">Descarga la entrega, un primer arranque guiado y tus archivos quedan en tu disco, bajo tu control.</p>
+    <a class="btn btn-primary" href="https://github.com/mayoraldaniel301/Midrive/releases/latest/download/MiDrive-entrega.zip">⬇ Descargar entrega (ZIP)</a>
+    <a class="btn btn-ghost" href="https://github.com/mayoraldaniel301/Midrive">Ver el código en GitHub</a>
+  </section>
+</main>
+<footer><div class="wrap foot-in">
+  <span>Hecho por <a href="https://github.com/mayoraldaniel301">Daniel Mayoral</a> · Licencia MIT</span>
+  <span>Privado con <a href="https://tailscale.com">Tailscale</a> · Sin telemetría</span>
+</div></footer>
+</body></html>
